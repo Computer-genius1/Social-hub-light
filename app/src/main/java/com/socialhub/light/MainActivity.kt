@@ -1,0 +1,147 @@
+package com.socialhub.light
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.viewpager2.widget.ViewPager2
+
+/**
+ * Social Hub Light: a swipeable picture tour of the full Social Hub app. It has none of
+ * Social Hub's features; the only thing it opens is the full app's store page.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private val slides = Tour.slides
+    private lateinit var pager: ViewPager2
+    private lateinit var glow: GlowView
+    private lateinit var dots: DotsView
+    private lateinit var skip: TextView
+    private lateinit var next: TextView
+    private lateinit var viewer: View
+    private lateinit var content: View
+
+    /** Back closes the enlarged picture, then steps back a slide, then leaves the app. */
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (viewer.visibility == View.VISIBLE) closePicture() else pager.currentItem -= 1
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        setContentView(R.layout.activity_main)
+
+        pager = findViewById(R.id.pager)
+        glow = findViewById(R.id.glow)
+        dots = findViewById(R.id.dots)
+        skip = findViewById(R.id.btn_skip)
+        next = findViewById(R.id.btn_next)
+        viewer = findViewById(R.id.viewer)
+        content = findViewById(R.id.content)
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            for (view in listOf(content, viewer)) {
+                view.updatePadding(bars.left, bars.top, bars.right, bars.bottom)
+            }
+            insets
+        }
+
+        pager.adapter = SlideAdapter(slides, ::openPicture, ::openStore)
+        pager.offscreenPageLimit = 1
+        pager.setPageTransformer { page, position ->
+            page.findViewById<PhoneStage>(R.id.stage)?.drift = position.coerceIn(-1f, 1f)
+        }
+        dots.count = slides.size
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, offset: Float, offsetPixels: Int) {
+                dots.setPosition(position + offset)
+                val from = slides[position].glow
+                val to = slides[minOf(position + 1, slides.lastIndex)].glow
+                glow.setColors(
+                    ColorUtils.blendARGB(from[0], to[0], offset),
+                    ColorUtils.blendARGB(from[1], to[1], offset),
+                )
+            }
+
+            override fun onPageSelected(position: Int) = updateControls(position)
+        })
+
+        next.markAsButton()
+        skip.markAsButton()
+        next.setOnClickListener { pager.currentItem += 1 }
+        skip.setOnClickListener {
+            val last = slides.lastIndex
+            pager.setCurrentItem(if (pager.currentItem == last) 0 else last, false)
+        }
+        viewer.setOnClickListener { closePicture() }
+        findViewById<View>(R.id.viewer_close).setOnClickListener { closePicture() }
+        onBackPressedDispatcher.addCallback(this, back)
+        updateControls(pager.currentItem)
+    }
+
+    private fun updateControls(position: Int) {
+        val last = position == slides.lastIndex
+        next.visibility = if (last) View.INVISIBLE else View.VISIBLE
+        next.setText(if (position == 0) R.string.start else R.string.next)
+        skip.setText(if (last) R.string.start_over else R.string.skip)
+        dots.contentDescription = getString(R.string.slide_position, position + 1, slides.size)
+        updateBack(position)
+    }
+
+    private fun updateBack(position: Int = pager.currentItem) {
+        back.isEnabled = viewer.visibility == View.VISIBLE || position > 0
+    }
+
+    private fun openPicture(picture: Int, description: Int) {
+        findViewById<ImageView>(R.id.viewer_image).apply {
+            setImageBitmap(Pictures.load(this@MainActivity, picture))
+            contentDescription = getString(description)
+        }
+        content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        viewer.alpha = 0f
+        viewer.visibility = View.VISIBLE
+        viewer.animate().alpha(1f).setDuration(180).start()
+        updateBack()
+    }
+
+    private fun closePicture() {
+        viewer.animate().cancel()
+        viewer.visibility = View.GONE
+        content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        updateBack()
+    }
+
+    private fun openStore() {
+        val id = Tour.FULL_APP_PACKAGE
+        for (link in listOf("market://details?id=$id", "https://play.google.com/store/apps/details?id=$id")) {
+            try {
+                // Its own task, so reopening Light shows the tour and not the store page.
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: ActivityNotFoundException) {
+                // No store app on this phone: try the website, then give up politely.
+            }
+        }
+        Toast.makeText(this, R.string.no_store, Toast.LENGTH_LONG).show()
+    }
+}

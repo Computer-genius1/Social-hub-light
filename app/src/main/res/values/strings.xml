@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Social Hub Light</string>
+
+    <!-- Slides -->
+    <string name="welcome_title">All your social apps.\nOne home.</string>
+    <string name="welcome_body">Swipe through to see what the full Social Hub app does, and why it’s worth $1.99.</string>
+    <string name="welcome_note">Social Hub Light only shows you around. To open your networks and post, you need the full app.</string>
+
+    <string name="home_title">Seven networks, one screen</string>
+    <string name="home_body">YouTube, TikTok, Instagram, X, Facebook, Discord and Reddit sit side by side. Tap a tile and the site opens inside Social Hub.</string>
+    <string name="home_shot">Screenshot of the Social Hub home screen with tiles for YouTube, TikTok, Instagram, Twitter / X, Facebook, Discord and Reddit</string>
+
+    <string name="write_title">Write it once with Mega Post</string>
+    <string name="write_body">Type your post, add up to 4 photos or a video, and you’re ready to share it everywhere. No retyping, no app hopping.</string>
+    <string name="write_shot">Screenshot of Mega Post with a caption typed in and two photos attached</string>
+
+    <string name="send_title">Pick your networks and go</string>
+    <string name="send_body">Social Hub opens each site in turn with your post ready to add. You tap Post on the site, so nothing goes out without you. Discord channels can even post instantly.</string>
+    <string name="send_shot">Two screenshots: choosing which networks to post to, and the list of sites left to finish</string>
+
+    <string name="custom_title">Add any website you love</string>
+    <string name="custom_body">A forum, a news site, your book club. Give it a name and a link, and it gets its own tile next to the big networks.</string>
+    <string name="custom_shot">Two screenshots: the Add Custom Hub form, and the home screen with the new tile on it</string>
+
+    <string name="limits_title">Keep your scrolling in check</string>
+    <string name="limits_body">Set a daily time limit that covers all your networks together, and get a nudge to stretch every hour.</string>
+    <string name="limits_shot">Screenshot of Settings with a 60 minute daily limit, break reminders and Bedtime Lock turned on</string>
+
+    <string name="bed_title">A bedtime that sticks</string>
+    <string name="bed_body">Choose when Social Hub closes at night and reopens in the morning. Parents can guard the settings with their own passcode.</string>
+    <string name="bed_shot">Screenshot of the Bedtime Lock screen, which reads: Time for bed. Reopens at 7:00 AM</string>
+
+    <string name="lock_title">For your eyes only</string>
+    <string name="lock_body">Lock the app with a passcode or your fingerprint. Turn on Incognito Mode to clear your cookies and history when you leave.</string>
+    <string name="lock_shot">Two screenshots: the passcode lock screen, and the Security and Privacy settings</string>
+
+    <string name="look_title">Looks good day and night</string>
+    <string name="look_body">Pick light, dark, or match your phone. You can also save a backup of your setup and bring it back later.</string>
+    <string name="look_shot">Two screenshots of the home screen, one in the light theme and one in the dark theme</string>
+
+    <string name="worth_title">Is it worth $1.99?</string>
+    <string name="worth_body">Here’s what changes on day one.</string>
+    <string name="worth_1_before">Seven apps to jump between</string>
+    <string name="worth_1_after">One home screen for all of them</string>
+    <string name="worth_2_before">Writing the same post again and again</string>
+    <string name="worth_2_after">Write it once in Mega Post</string>
+    <string name="worth_3_before">A separate time limit for every app</string>
+    <string name="worth_3_after">One daily limit for everything</string>
+    <string name="worth_4_before">Anyone holding your phone can look</string>
+    <string name="worth_4_after">One passcode locks it all</string>
+
+    <string name="get_title">Get the full Social Hub</string>
+    <string name="price">$1.99</string>
+    <string name="price_note">Pay once. No subscription.</string>
+    <string name="get_1">All 7 networks, plus any site you add</string>
+    <string name="get_2">Mega Post with photos and video</string>
+    <string name="get_3">Time limits, break reminders and Bedtime Lock</string>
+    <string name="get_4">Passcode, fingerprint and Incognito Mode</string>
+    <string name="get_button">Get Social Hub for $1.99</string>
+    <string name="get_footnote">Price may vary by country. Network names and logos belong to their owners, who don’t sponsor or endorse Social Hub.</string>
+    <string name="no_store">Couldn’t open the store. Search for Social Hub in Google Play.</string>
+
+    <!-- Controls -->
+    <string name="start">Start</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="start_over">Start over</string>
+    <string name="slide_position">Slide %1$d of %2$d</string>
+    <string name="enlarge">enlarge the picture</string>
+    <string name="close_picture">Close picture</string>
+</resources>
