@@ -16,7 +16,7 @@ The APK lands in `app/build/outputs/apk/debug/`. Works on Android 7.0 and newer.
 
 - **Words and price:** `app/src/main/res/values/strings.xml`
 - **Slide order, pictures and colours:** `app/src/main/java/com/socialhub/light/Slides.kt`
-- **Screenshots:** `app/src/main/res/drawable-nodpi/shot_*.webp`, taken from Social Hub 1.2.1 running on Android 11 with the status bar cropped off
+- **Screenshots:** `app/src/main/res/drawable-nodpi/shot_*.webp`, taken from Social Hub 1.2.1 (with the tile and settings icon fixes) running on Android 11 with the status bar cropped off
 - **Store link:** `FULL_APP_PACKAGE` in `Slides.kt`
 
 ## Trademarks
