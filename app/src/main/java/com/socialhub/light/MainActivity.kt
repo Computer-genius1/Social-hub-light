@@ -32,6 +32,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var viewer: View
     private lateinit var content: View
 
+    /** The enlarged picture and its description, or null when none is open. */
+    private var enlarged: Pair<Int, Int>? = null
+
     /** Back closes the enlarged picture, then steps back a slide, then leaves the app. */
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -97,6 +100,25 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.viewer_close).setOnClickListener { closePicture() }
         onBackPressedDispatcher.addCallback(this, back)
         updateControls(pager.currentItem)
+        savedInstanceState?.let(::restorePicture)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        enlarged?.let { (picture, description) ->
+            outState.putInt(PICTURE, picture)
+            outState.putInt(DESCRIPTION, description)
+        }
+    }
+
+    /** Turning the phone rebuilds the screen, so open the enlarged picture again. */
+    private fun restorePicture(state: Bundle) {
+        val picture = state.getInt(PICTURE)
+        val description = state.getInt(DESCRIPTION)
+        val known = slides.any {
+            it is Slide.Shot && it.description == description && (it.front == picture || it.back == picture)
+        }
+        if (known) openPicture(picture, description)
     }
 
     private fun updateControls(position: Int) {
@@ -113,6 +135,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPicture(picture: Int, description: Int) {
+        enlarged = picture to description
         findViewById<ImageView>(R.id.viewer_image).apply {
             setImageBitmap(Pictures.load(this@MainActivity, picture))
             contentDescription = getString(description)
@@ -125,6 +148,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun closePicture() {
+        enlarged = null
         viewer.animate().cancel()
         viewer.visibility = View.GONE
         content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -143,5 +167,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Toast.makeText(this, R.string.no_store, Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val PICTURE = "picture"
+        const val DESCRIPTION = "description"
     }
 }

@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
@@ -154,7 +155,9 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     private val clip = Path()
     private val inner = RectF()
     private val bezel = 6 * density
-    private var tapX = 0f
+
+    /** Where the finger lifted, or null when the click came from a keyboard or TalkBack. */
+    private var tap: PointF? = null
 
     /** -1..1 while the page slides past; moves the two phones at slightly different speeds. */
     var drift = 0f
@@ -169,9 +172,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         isClickable = true
         isFocusable = true
         setOnClickListener {
-            // The front phone is drawn last, so look for it first. TalkBack has no tap position.
-            val index = frames.indices.firstOrNull { tapX in frames[it].left..frames[it].right }
-            pictures.getOrNull(index ?: 0)?.let { picture -> onPictureTap?.invoke(picture.first) }
+            // The front phone is drawn last, so look for it first. A tap beside the phones opens
+            // nothing; a click with no position opens the front one.
+            val at = tap
+            val index = if (at == null) 0 else frames.indices.firstOrNull { frames[it].contains(at.x, at.y) }
+            index?.let(pictures::getOrNull)?.let { picture -> onPictureTap?.invoke(picture.first) }
         }
         ViewCompat.replaceAccessibilityAction(
             this, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.enlarge), null,
@@ -218,8 +223,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        tapX = event.x
-        return super.onTouchEvent(event)
+        tap = if (event.actionMasked == MotionEvent.ACTION_UP) PointF(event.x, event.y) else null
+        val handled = super.onTouchEvent(event)
+        // The click is posted, so forget the position only after it has run.
+        if (tap != null) post { tap = null }
+        return handled
     }
 
     override fun onDraw(canvas: Canvas) {
