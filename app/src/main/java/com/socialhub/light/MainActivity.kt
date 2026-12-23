@@ -75,6 +75,9 @@ class MainActivity : AppCompatActivity() {
             page.findViewById<PhoneStage>(R.id.stage)?.drift = position.coerceIn(-1f, 1f)
         }
         dots.count = slides.size
+        // Very large text needs the dots' room for the buttons on a narrow phone.
+        val screen = resources.configuration
+        if (screen.fontScale > 1.3f && screen.screenWidthDp < 480) dots.visibility = View.GONE
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(position: Int, offset: Float, offsetPixels: Int) {
                 dots.setPosition(position + offset)

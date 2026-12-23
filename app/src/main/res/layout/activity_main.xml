@@ -65,6 +65,7 @@
                     android:layout_gravity="end"
                     android:background="@drawable/pill"
                     android:gravity="center"
+                    android:maxLines="1"
                     android:minHeight="48dp"
                     android:paddingHorizontal="24dp"
                     android:text="@string/next"
