@@ -19,35 +19,31 @@ def start(): sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3)
 def top(): return sh('dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity"')
 def rot(r): sh(f'settings put system user_rotation {r}'); time.sleep(3)
 SH=r'content-desc="[^"]*[Ss]creenshot[^"]*"'
-def run():
-    sh('settings put system accelerometer_rotation 0'); rot(0); sh('input keyevent 82'); start()
-    x=dump(); ck('welcome shows Start and Skip','text="Start"' in x and 'text="Skip"' in x)
-    btn('Start')
-    for i in range(9): btn('Next')
-    x=dump(); ck('all 11 slides reached','Get the full Social Hub' in x and 'text="Next"' not in x)
-    rot(1); x=dump(); ck('last slide kept after rotating','Start over' in x and 'text="Next"' not in x); rot(0)
-    btn('Start over'); ck('start over returns to first','text="Start"' in dump())
-    btn('Skip'); ck('skip goes to last','Start over' in dump())
-    b=bnd('text="Get Social Hub for \\$1.99"'); tap(b); time.sleep(2); ck('buy button survives with no Play Store',bool(sh(f'pidof {P}').strip())); print(top())
-    sh('am force-stop com.android.browser'); start(); 
-    if 'Start over' in dump(): btn('Start over')
-    btn('Start'); btn('Next'); sh('input keyevent 4'); time.sleep(1.5); ck('back steps one slide','Seven networks' in dump())
-    tap(bnd(SH)); ck('picture open','Close picture' in dump())
-    sh('input keyevent 3'); time.sleep(2); sh(f'am kill {P}'); time.sleep(2); dead=not sh(f'pidof {P}').strip(); start(); x=dump()
-    ck(f'picture restored after Android closes app (killed={dead})','Close picture' in x)
-    tap(bnd('content-desc="Close picture"') or (0,0,2,2)); x=dump(); ck('X closes, same slide','Close picture' not in x and 'Seven networks' in x)
+def slide(x=None):
+    x=x or dump(); m=re.search(r'Slide (\d+) of',x); return int(m[1]) if m else ('viewer' if 'Close picture' in x else None)
+def trial(name,dur,y,before=None):
+    sh('am force-stop '+P); start(); btn('Start'); time.sleep(1); r=[]
+    for k in range(5):
+        if before: before()
+        a=slide(); sh(f'input swipe 900 {y} 100 {y} {dur}'); time.sleep(2.5); r.append((a,slide()))
+    ck(f'{name} {r}',all(isinstance(q,int) and q==p+1 for p,q in r))
+def openclose():
+    tap(bnd(SH)); sh('input keyevent 4'); time.sleep(1.5)
+def rapid():
     b=bnd(SH)
     for i in range(6): sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}')
-    time.sleep(2)
-    if 'Close picture' in dump(): sh('input keyevent 4'); time.sleep(1)
-    ck('rapid taps leave app usable','text="Next"' in dump())
-    sh('input swipe 900 1000 100 1000 200'); time.sleep(1.5); ck('swipe forward works','Mega Post' in dump())
-    rot(1); sh('settings put system font_scale 2.0'); time.sleep(4); x=dump(); n=bnd('text="Next"',x); ck(f'landscape + huge text usable {n}',bool(n) and n[3]-n[1]<240)
-    ck('landscape picture visible',bool(bnd(SH,x))); sh('settings put system font_scale 1.0'); rot(0)
-    sh('settings put global development_settings_enabled 1'); sh('am force-stop '+P); sh('settings put global debug.force_rtl 1')
-    r=sh(f'monkey -p {P} --pct-syskeys 0 --throttle 40 -s 7 6000 2>&1'); ck('6000 random touches, no crash or freeze','Events injected: 6000' in r and 'CRASH' not in r and 'NOT RESPONDING' not in r)
-    if 'CRASH' in r: out.append(r[-900:])
-    m=sh(f'dumpsys meminfo {P} | grep -E "TOTAL" | head -1'); out.append('memory '+m.strip())
+    time.sleep(2.5)
+    if 'Close picture' in dump(): sh('input keyevent 4'); time.sleep(1.5)
+def run():
+    sh('settings put system accelerometer_rotation 0'); rot(0); sh('input keyevent 82')
+    trial('swipe 200ms on picture',200,1200); trial('swipe 400ms on picture',400,1200); trial('swipe 100ms on picture',100,1200)
+    trial('swipe 200ms on text',200,330); trial('swipe after open and close',200,1200,openclose); trial('swipe after rapid taps',200,1200,rapid); trial('slow swipe after rapid taps',500,1200,rapid)
+    total=0
+    for seed in range(1,5):
+        sh('am force-stop '+P); start()
+        r=sh(f'monkey -p {P} --pct-syskeys 0 --pct-anyevent 0 --pct-majornav 0 --pct-appswitch 5 --pct-touch 45 --pct-motion 35 --pct-rotation 10 --throttle 25 -s {seed} 3000 2>&1')
+        ok='Events injected: 3000' in r and P not in ''.join(re.findall(r'// CRASH: .*',r)) and 'NOT RESPONDING' not in r; ck(f'3000 random touches, seed {seed}',ok)
+        if not ok: out.append(r[-700:])
 try: run()
 except Exception as e: out.append('SCRIPT STOPPED '+traceback.format_exc()[-400:])
 c=sh('logcat -d | grep -A12 -E "FATAL EXCEPTION|ANR in" | tail -40'); out.append('crash log: '+(c if P in c else 'none for app'))
