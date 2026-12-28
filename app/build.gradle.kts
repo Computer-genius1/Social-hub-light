@@ -14,12 +14,14 @@ android {
         applicationId = "com.socialhub.light"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.4"
     }
 
     buildTypes {
         release {
+            // The website's APK. Unlike a debug build, other tools can't attach to it.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
