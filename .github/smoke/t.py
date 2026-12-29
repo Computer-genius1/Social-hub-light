@@ -69,6 +69,24 @@ def ui():
     shot('land-big'); ck(f'landscape slides start at top {r}',all(r)); rot(0)
     for d,f in ((540,1.0),(540,1.3),(420,1.3),(420,2.0)):
         sh(f'settings put system font_scale {f}; wm density {d}'); time.sleep(3); fresh(); btn('Start'); x=dump(); shot(f'narrow-{d}-{f}'); ck(f'narrow {d} {f} next={bnd(chr(116)+"ext="+chr(34)+"Next"+chr(34),x)} dots={slide(x)}',True)
+def goto(n):
+    fresh()
+    for _ in range(n-1): sh('input tap 930 2030' if api=='24' else 'input tap 930 1930'); time.sleep(.8)
+    time.sleep(1); g=slide()
+    if g!=n: raise Exception(f'wanted slide {n}, on {g}')
+def state():
+    x=dump(); return 'picture open' if 'Close picture' in x else slide(x)
+def back():
+    for n in (3,4,5,8,11):
+        for y in (330,1200):
+            for d in (100,200,400):
+                goto(n); sh(f'input swipe 200 {y} 900 {y} {d}'); time.sleep(1.5); s=state(); ck(f'back from {n} y{y} {d}ms > {s}',s==n-1)
+def drags():
+    for n in (4,5):
+        for c,name in (('500 1500 520 700 200','fast up'),('500 700 520 1500 600','slow down'),('700 1200 430 1200 1200','slow short sideways')):
+            goto(n); sh('input swipe '+c); time.sleep(1.5); s=state(); ck(f'{name} drag on picture {n} > {s}',s==n)
+            if s!=n: continue
+            sh('input swipe 200 1200 900 1200 200'); time.sleep(1.5); s=state(); ck(f'then back > {s}',s==n-1)
 def monkey():
     for seed in range(11,16):
         fresh()
