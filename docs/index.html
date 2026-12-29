@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Social Hub for Android</title>
+<meta name="claude:search" content="Product website for Social Hub, a $1.99 Android app that puts YouTube, TikTok, Instagram, X, Facebook, Discord and Reddit on one home screen. Visitors see real screenshots, read what the app does and follow a button to buy it on Google Play. Bold electric blue landing page with phone pictures. Also: app landing page, promo site, social media manager app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Social Hub puts YouTube, TikTok, Instagram, X, Facebook, Discord and Reddit on one Android home screen. Write a post once and share it everywhere. $1.99, pay once.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Social Hub: all your social apps in one home">
+<meta property="og:description" content="Seven networks on one screen, and one post for all of them. $1.99 on Google Play, no subscription.">
+<meta property="og:image" content="https://raw.githubusercontent.com/Computer-genius1/Social-hub-light/main/app/src/main/res/drawable-nodpi/logo.webp">
+<link rel="icon" href="img/logo.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"MobileApplication","name":"Social Hub","operatingSystem":"Android","applicationCategory":"SocialNetworkingApplication","description":"All your social networks on one screen, plus Mega Post to share one post to all of them.","installUrl":"https://play.google.com/store/apps/details?id=com.socialhub","offers":{"@type":"Offer","price":"1.99","priceCurrency":"USD"}}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0820);--ink:light-dark(#170b2e,#fff);--soft:light-dark(#4b4263,#cbc5de);--line:light-dark(#ddd6ee,#392f5c);--blue:#2438e8;--night:#150a3d;--pink:#ff5fd2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,ul{margin:0}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,60px)}h2{font-size:clamp(32px,4vw,48px)}h3{font-size:22px;line-height:1.2}
+a{color:inherit}a:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:4px}
+.in{width:min(1240px,100%);margin:auto;padding-inline:max(16px,4vw)}
+.blue{background:var(--blue);color:#fff}.night{background:var(--night);color:#fff}
+.blue p,.night p{color:#e4e2ff}
+nav{display:flex;align-items:center;gap:8px 26px;padding-block:16px}
+nav a{text-decoration:none;font-weight:500;display:flex;align-items:center;min-height:44px}
+nav .home{gap:10px;font-weight:800;font-size:20px;margin-right:auto}
+.home img{width:40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 28px;border-radius:18px;background:#fff;color:#150a3d;font-weight:700;font-size:18px;text-decoration:none}
+.btn:hover{background:var(--pink)}
+.phone{border-radius:34px;border:8px solid #0a0618;outline:1px solid #ffffff40;background:#0a0618;overflow:hidden;box-shadow:0 24px 40px #0a061859}
+.phone img{width:100%;border-radius:25px}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;gap:4vw;align-items:center}
+.hero .say{display:grid;gap:22px;justify-items:start;padding-block:32px 56px}
+.hero .say p{font-size:20px;max-width:30em}
+.hero small{font-size:16px;color:#e4e2ff}
+.trio{height:clamp(380px,46vw,590px);position:relative;overflow:hidden}
+.trio .phone{position:absolute;width:47%}
+.trio .phone:nth-child(1){left:0;top:19%}.trio .phone:nth-child(2){right:0;top:27%}.trio .phone:nth-child(3){left:25%;top:5%}
+.band{padding-block:clamp(56px,7vw,104px)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center}
+.split .say{display:grid;gap:18px}
+.split p,.lead{font-size:19px;max-width:34em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:540px;justify-self:center}
+.pair .phone:last-child{margin-top:48px}
+.steps{list-style:none;padding:0;display:grid;gap:14px;margin-top:6px}
+.steps li{padding-top:14px;border-top:1px solid #ffffff4d}.steps b{display:block;font-size:20px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px}
+.tri article{display:grid;gap:10px;align-content:start}
+.crop{height:340px;border-radius:28px;overflow:hidden;padding:36px 17% 0;margin-bottom:10px}
+.crop .phone{box-shadow:none}
+.tri p{color:var(--soft)}
+.swap{margin-top:36px}
+.swap div{display:grid;grid-template-columns:1fr 1.2fr;gap:6px 32px;padding-block:18px;border-top:1px solid var(--line);align-items:baseline}
+.swap s{color:var(--soft)}.swap b{font-size:clamp(20px,2.4vw,27px);line-height:1.2}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;font-size:20px;padding-block:16px;min-height:44px}
+details p{padding-bottom:20px;color:var(--soft);max-width:40em}
+.buy{display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center}
+.buy img{width:clamp(150px,24vw,300px)}
+.buy .say{display:grid;gap:18px;justify-items:start}
+.price{font-size:clamp(72px,11vw,136px);font-weight:800;line-height:.9;letter-spacing:-.04em}
+footer{background:var(--night);color:#cbc5de;font-size:15px;padding-block:28px}
+@media(max-width:760px){nav .opt{display:none}.hero,.split{grid-template-columns:minmax(0,1fr)}.hero{gap:0}.hero .say{padding-block:20px 8px}.trio{height:108vw;max-height:620px}.tri{grid-template-columns:minmax(0,1fr)}.crop{padding-inline:max(22%,calc(50% - 105px))}.flip .say{order:-1}}
+@media(max-width:520px){.swap div,.buy{grid-template-columns:minmax(0,1fr)}.btn{width:100%}.say{justify-items:stretch!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="blue"><div class="in">
+<nav aria-label="Main"><a class="home" href="#top" id="top"><img src="img/logo.webp" alt="" width="640" height="640">Social Hub</a><a class="opt" href="#post">Mega Post</a><a class="opt" href="#control">Limits and privacy</a><a class="opt" href="#questions">Questions</a><a href="#buy">$1.99</a></nav>
+<div class="hero">
+<div class="say">
+<h1>All your social apps. One home.</h1>
+<p>YouTube, TikTok, Instagram, X, Facebook, Discord and Reddit sit side by side. Tap a tile and the site opens inside Social Hub.</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.socialhub">Get Social Hub for $1.99</a>
+<small>For Android. Pay once, no subscription.</small>
+</div>
+<div class="trio">
+<div class="phone"><img src="img/shot_light.webp" width="864" height="1726" alt="Social Hub home screen in the light theme"></div>
+<div class="phone"><img src="img/shot_mega1.webp" width="864" height="1726" alt="Mega Post with a caption and two photos added"></div>
+<div class="phone"><img src="img/shot_home.webp" width="864" height="1726" alt="Social Hub home screen with tiles for seven social networks"></div>
+</div>
+</div></div></header>
+<main>
+<section class="night band" id="post"><div class="in split flip">
+<div class="pair"><div class="phone"><img loading="lazy" src="img/shot_mega2.webp" width="864" height="1726" alt="Choosing which networks to post to"></div><div class="phone"><img loading="lazy" src="img/shot_progress.webp" width="864" height="1726" alt="List of sites left to finish, each with an Open button"></div></div>
+<div class="say"><h2>Write it once with Mega Post</h2><p>Stop retyping the same caption in every app.</p>
+<ul class="steps"><li><b>Write your post</b>Add up to 4 photos or a video.</li><li><b>Pick your networks</b>Choose some, or select them all.</li><li><b>Tap Post on each site</b>Social Hub opens them in turn with your post ready to add, so nothing goes out without you. Discord channels can even post instantly.</li></ul></div>
+</div></section>
+<section class="band"><div class="in split">
+<div class="say"><h2>Add any website you love</h2><p>A forum, a news site, your book club. Give it a name and a link, and it gets its own tile next to the big networks.</p></div>
+<div class="pair"><div class="phone"><img loading="lazy" src="img/shot_addhub.webp" width="864" height="1726" alt="Add Custom Hub form with a name and a link"></div><div class="phone"><img loading="lazy" src="img/shot_custom.webp" width="864" height="1726" alt="Home screen with a new My Book Club tile"></div></div>
+</div></section>
+<section class="band" id="control" style="padding-top:0"><div class="in">
+<h2>You decide when, and who</h2>
+<div class="tri">
+<article><div class="crop" style="background:#00897b"><div class="phone"><img loading="lazy" src="img/shot_well.webp" width="864" height="1726" alt="Settings with a 60 minute daily limit and break reminders on"></div></div><h3>Keep scrolling in check</h3><p>One daily time limit covers all your networks together, with a nudge to stretch every hour.</p></article>
+<article><div class="crop" style="background:#ff4500"><div class="phone"><img loading="lazy" src="img/shot_bed.webp" width="864" height="1726" alt="Bedtime Lock screen that reads Time for bed"></div></div><h3>A bedtime that sticks</h3><p>Choose when Social Hub closes at night and reopens in the morning. Parents can guard the settings with a passcode.</p></article>
+<article><div class="crop" style="background:#c81fb4"><div class="phone"><img loading="lazy" src="img/shot_lock.webp" width="864" height="1726" alt="Passcode lock screen"></div></div><h3>For your eyes only</h3><p>Lock the app with a passcode or fingerprint. Incognito Mode clears cookies and history when you leave.</p></article>
+</div></div></section>
+<section class="band" style="padding-top:0"><div class="in">
+<h2>What changes on day one</h2>
+<div class="swap"><div><s>Seven apps to jump between</s><b>One home screen for all of them</b></div><div><s>Writing the same post again and again</s><b>One post, written once</b></div><div><s>A separate time limit for every app</s><b>One daily limit for everything</b></div><div><s>Anyone holding your phone can look</s><b>One passcode locks it all</b></div></div>
+</div></section>
+<section class="band" id="questions" style="padding-top:0"><div class="in">
+<h2 style="margin-bottom:28px">Good to know before you buy</h2>
+<details open><summary>Is there a subscription?</summary><p>No. You pay $1.99 once. The price may vary by country.</p></details>
+<details open><summary>Do I need my own accounts?</summary><p>Yes. You sign in to each network with the account you already have.</p></details>
+<details open><summary>Does Mega Post work with every network?</summary><p>It works with all seven. YouTube and TikTok need a video. Posts with text end with the line “This post was made with Social Hub”.</p></details>
+</div></section>
+<section class="blue band" id="buy"><div class="in buy">
+<img loading="lazy" src="img/logo.webp" width="640" height="640" alt="Social Hub app icon">
+<div class="say"><h2>Get Social Hub</h2><div class="price">$1.99</div><p class="lead">Seven networks, Mega Post, time limits and privacy locks. Yours after one payment.</p><a class="btn" href="https://play.google.com/store/apps/details?id=com.socialhub">Get it on Google Play</a></div>
+</div></section>
+</main>
+<footer><div class="in">Network names and logos belong to their owners, who don’t sponsor or endorse Social Hub.</div></footer>
+</body>
+</html>

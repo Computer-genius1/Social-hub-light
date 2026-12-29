@@ -1,0 +1,20 @@
+name: Temporary bundle check
+on:
+  push:
+    branches: [claude/peaceful-curie-udn0wm]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21, cache: gradle}
+      - run: |
+          ./gradlew --no-daemon bundleRelease assembleRelease
+          A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2
+          B=$(stat -c '%n %s bytes' app/build/outputs/bundle/release/*.aab)
+          I=$($A dump badging app/build/outputs/apk/release/app-release.apk | grep -E '^package|dkVersion|permission|debuggable' | cut -c1-160 | paste -sd'|')
+          echo "::notice title=bundle::$B | $I"
