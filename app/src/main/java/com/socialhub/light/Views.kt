@@ -20,6 +20,7 @@ import android.util.AttributeSet
 import android.util.LruCache
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
@@ -30,6 +31,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import java.util.concurrent.Executors
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -165,6 +167,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     /** Where the finger lifted, or null when the click came from a keyboard or TalkBack. */
     private var tap: PointF? = null
 
+    /** Where the finger landed, and whether it has moved too far to be a tap. */
+    private val landed = PointF()
+    private var dragged = false
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
     /** -1..1 while the page slides past; moves the two phones at slightly different speeds. */
     var drift = 0f
         set(value) {
@@ -238,6 +245,20 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            landed.set(event.x, event.y)
+            dragged = false
+        } else if (!dragged && hypot(event.x - landed.x, event.y - landed.y) > slop) {
+            // A drag isn't a tap: tell the view to forget the press, so nothing opens.
+            dragged = true
+            val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+            super.onTouchEvent(cancel)
+            cancel.recycle()
+        }
+        if (dragged) {
+            tap = null
+            return true
+        }
         tap = if (event.actionMasked == MotionEvent.ACTION_UP) PointF(event.x, event.y) else null
         val handled = super.onTouchEvent(event)
         // The click is posted, so forget the position only after it has run.
