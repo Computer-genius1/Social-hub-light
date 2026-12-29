@@ -56,7 +56,7 @@ def ui():
         if not focused(dump()): lost+=1
     ck(f'keyboard stays on open picture (lost {lost}/6)',lost==0); 
     sh('input keyevent 4'); time.sleep(1); ck('picture closed after keyboard',slide()==4)
-    def moves(n,c,want): a=slide(); sh('input swipe '+c); time.sleep(1.5); b=slide(); ck(f'{n} {a}>{b}',b==a+want)
+    def moves(n,c,want): a=state(); sh('input swipe '+c); time.sleep(1.5); b=state(); ck(f'{n} {a}>{b}',isinstance(a,int) and b==a+want)
     moves('slow short drag stays','700 330 430 330 1200',0); moves('up-down swipe stays','500 1500 520 700 200',0); moves('quick back swipe','200 1200 900 1200 200',-1); moves('quick swipe on text','900 330 200 330 200',1)
     btn('Skip'); btn('Get Social Hub for $1.99'); time.sleep(3); ck('store or message, no crash',not re.search('FATAL EXCEPTION',sh('logcat -d'))); 
     sh('settings put system font_scale 2.0'); rot(1); fresh(); btn('Start'); r=[]
@@ -82,6 +82,7 @@ def back():
             for d in (100,200,400):
                 goto(n); sh(f'input swipe 200 {y} 900 {y} {d}'); time.sleep(1.5); s=state(); ck(f'back from {n} y{y} {d}ms > {s}',s==n-1)
 def drags():
+    goto(4); sh('input swipe 500 1200 506 1204 90'); time.sleep(1.5); s=state(); ck(f'slightly shaky tap opens picture > {s}',s=='picture open')
     for n in (4,5):
         for c,name in (('500 1500 520 700 200','fast up'),('500 700 520 1500 600','slow down'),('700 1200 430 1200 1200','slow short sideways')):
             goto(n); sh('input swipe '+c); time.sleep(1.5); s=state(); ck(f'{name} drag on picture {n} > {s}',s==n)

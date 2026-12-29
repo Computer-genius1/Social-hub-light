@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [24, 35]
-        test: [back 1.0.4, back 1.0.2, drags 1.0.4, drags 1.0.2]
+        test: [swipes 1.0.4, back 1.0.4, drags 1.0.4, ui 1.0.4, monkey 1.0.4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
