@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -17,6 +18,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.viewpager2.widget.ViewPager2
+import kotlin.math.abs
 
 /**
  * Social Hub Light: a swipeable picture tour of the full Social Hub app. It has none of
@@ -106,6 +108,43 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, back)
         updateControls(pager.currentItem)
         savedInstanceState?.let(::restorePicture)
+    }
+
+    // Where the current swipe started, how far it got, and the slide it started on.
+    private var swipeX = 0f
+    private var swipeY = 0f
+    private var swipeFar = 0f
+    private var swipePage = -1
+
+    /**
+     * On a busy phone the pager can miss the start of a quick swipe, measure it as too short and
+     * spring back. Measure quick swipes here from the first touch, and finish any the pager dropped.
+     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(event)
+        val dx = event.x - swipeX
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swipeX = event.x
+                swipeY = event.y
+                swipeFar = 0f
+                swipePage = if (viewer.visibility == View.VISIBLE) -1 else pager.currentItem
+            }
+            MotionEvent.ACTION_MOVE -> if (abs(dx) > abs(swipeFar)) swipeFar = dx
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> swipePage = -1
+            MotionEvent.ACTION_UP -> {
+                val quick = event.eventTime - event.downTime < 500
+                val sideways = abs(dx) > pager.width * 0.25f && abs(dx) > 2 * abs(event.y - swipeY)
+                val turnedBack = abs(swipeFar - dx) > pager.width * 0.05f && abs(swipeFar) > abs(dx)
+                val from = swipePage
+                if (from >= 0 && quick && sideways && !turnedBack) {
+                    val forward = (dx < 0) != (pager.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                    val to = (if (forward) from + 1 else from - 1).coerceIn(0, slides.lastIndex)
+                    pager.post { if (pager.currentItem == from) pager.currentItem = to }
+                }
+            }
+        }
+        return handled
     }
 
     /** On a narrow phone, or with large text, the buttons need the dots' room. */

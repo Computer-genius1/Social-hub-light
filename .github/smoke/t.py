@@ -12,7 +12,7 @@ def bnd(p,x=None):
     m=re.search(p+r'[^>]*bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"',x or dump()); return tuple(map(int,m.groups())) if m else None
 def tap(b): sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(1.5)
 def btn(t):
-    b=bnd(f'text="{t}"')
+    b=bnd(f'text="{re.escape(t)}"')
     if not b: raise Exception('no button '+t)
     tap(b)
 def fresh(): sh('am force-stop '+P); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3)
@@ -37,7 +37,7 @@ def swipes():
     ck(f'swipes ignored: {bad} of {n} {where}',bad==0)
 TITLES=['Seven networks','Write it once','Pick your networks','Add any website','Keep your','A bedtime','For your eyes','Looks good']
 def ui():
-    ck('not debuggable','is not debuggable' in sp.run(['adb','shell',f'run-as {P} id'],capture_output=True,text=True).stdout+sp.run(['adb','shell',f'run-as {P} id 2>&1'],capture_output=True,text=True).stdout)
+    ck('not debuggable',' DEBUGGABLE' not in sh(f'dumpsys package {P} | grep -i flags'))
     ck('version '+ver,f'versionName={ver}' in sh(f'dumpsys package {P}'))
     fresh(); shot('01'); btn('Start')
     for i in range(2,12):
@@ -56,6 +56,8 @@ def ui():
         if not focused(dump()): lost+=1
     ck(f'keyboard stays on open picture (lost {lost}/6)',lost==0); 
     sh('input keyevent 4'); time.sleep(1); ck('picture closed after keyboard',slide()==4)
+    def moves(n,c,want): a=slide(); sh('input swipe '+c); time.sleep(1.5); b=slide(); ck(f'{n} {a}>{b}',b==a+want)
+    moves('slow short drag stays','700 330 430 330 1200',0); moves('up-down swipe stays','500 1500 520 700 200',0); moves('quick back swipe','200 1200 900 1200 200',-1); moves('quick swipe on text','900 330 200 330 200',1)
     btn('Skip'); btn('Get Social Hub for $1.99'); time.sleep(3); ck('store or message, no crash',not re.search('FATAL EXCEPTION',sh('logcat -d'))); 
     sh('settings put system font_scale 2.0'); rot(1); fresh(); btn('Start'); r=[]
     for t in TITLES[:7]:

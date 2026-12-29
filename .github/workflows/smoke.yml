@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [24, 35]
-        test: [swipes 1.0.2, swipes 1.0.4, ui 1.0.2, ui 1.0.4, monkey 1.0.4]
+        test: [swipes 1.0.4, swipes 1.0.4 b, ui 1.0.2, ui 1.0.4, monkey 1.0.4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -45,7 +45,7 @@ jobs:
           printf 'hw.lcd.width=1080\nhw.lcd.height=2160\nhw.lcd.density=420\nhw.ramSize=2048\nhw.keyboard=yes\n' >> $ANDROID_AVD_HOME/t.avd/config.ini
           (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emu.log 2>&1 &)
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          sleep 10; T='${{ matrix.test }}'; adb install "dist/${T#* }.apk"
+          sleep 10; set -- ${{ matrix.test }}; T="$1 $2"; adb install "dist/${T#* }.apk"
           python3 .github/smoke/t.py ${{ matrix.api }} $T
       - uses: actions/upload-artifact@v4
         if: always() && startsWith(matrix.test, 'ui')
