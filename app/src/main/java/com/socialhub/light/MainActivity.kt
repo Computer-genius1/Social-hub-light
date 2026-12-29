@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -30,7 +31,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var skip: TextView
     private lateinit var next: TextView
     private lateinit var viewer: View
-    private lateinit var content: View
+    private lateinit var content: ViewGroup
+
+    /** The enlarged picture and its description, or null when none is open. */
+    private var enlarged: Pair<Int, Int>? = null
+
+    /** What a keyboard had selected before the picture opened. */
+    private var focusBefore: View? = null
 
     /** Back closes the enlarged picture, then steps back a slide, then leaves the app. */
     private val back = object : OnBackPressedCallback(false) {
@@ -72,6 +79,7 @@ class MainActivity : AppCompatActivity() {
             page.findViewById<PhoneStage>(R.id.stage)?.drift = position.coerceIn(-1f, 1f)
         }
         dots.count = slides.size
+        if (!dotsFit()) dots.visibility = View.GONE
         pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(position: Int, offset: Float, offsetPixels: Int) {
                 dots.setPosition(position + offset)
@@ -97,6 +105,36 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.viewer_close).setOnClickListener { closePicture() }
         onBackPressedDispatcher.addCallback(this, back)
         updateControls(pager.currentItem)
+        savedInstanceState?.let(::restorePicture)
+    }
+
+    /** On a narrow phone, or with large text, the buttons need the dots' room. */
+    private fun dotsFit(): Boolean {
+        val screen = resources.configuration
+        if (screen.fontScale > 1.3f && screen.screenWidthDp < 480) return false
+        dots.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val label = listOf(R.string.start, R.string.next).maxOf { next.paint.measureText(getString(it)) }
+        val button = label + next.paddingLeft + next.paddingRight
+        val row = (screen.screenWidthDp - 2 * 16) * resources.displayMetrics.density
+        return 2 * button + dots.measuredWidth <= row
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        enlarged?.let { (picture, description) ->
+            outState.putInt(PICTURE, picture)
+            outState.putInt(DESCRIPTION, description)
+        }
+    }
+
+    /** Turning the phone rebuilds the screen, so open the enlarged picture again. */
+    private fun restorePicture(state: Bundle) {
+        val picture = state.getInt(PICTURE)
+        val description = state.getInt(DESCRIPTION)
+        val known = slides.any {
+            it is Slide.Shot && it.description == description && (it.front == picture || it.back == picture)
+        }
+        if (known) openPicture(picture, description)
     }
 
     private fun updateControls(position: Int) {
@@ -113,20 +151,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPicture(picture: Int, description: Int) {
+        enlarged = picture to description
         findViewById<ImageView>(R.id.viewer_image).apply {
-            setImageBitmap(Pictures.load(this@MainActivity, picture))
+            setImageDrawable(null)
+            Pictures.load(this@MainActivity, picture) { if (enlarged?.first == picture) setImageBitmap(it) }
             contentDescription = getString(description)
         }
         content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         viewer.alpha = 0f
         viewer.visibility = View.VISIBLE
         viewer.animate().alpha(1f).setDuration(180).start()
+        // Keep a keyboard on the picture, not on the slide hidden behind it.
+        focusBefore = currentFocus
+        content.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        findViewById<View>(R.id.viewer_close).requestFocus()
         updateBack()
     }
 
     private fun closePicture() {
+        enlarged = null
         viewer.animate().cancel()
+        content.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        focusBefore?.requestFocus()
+        focusBefore = null
         viewer.visibility = View.GONE
+        findViewById<ImageView>(R.id.viewer_image).setImageDrawable(null)
         content.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         updateBack()
     }
@@ -140,8 +189,15 @@ class MainActivity : AppCompatActivity() {
                 return
             } catch (_: ActivityNotFoundException) {
                 // No store app on this phone: try the website, then give up politely.
+            } catch (_: SecurityException) {
+                // An app claims the link but won't let others open it: same again.
             }
         }
         Toast.makeText(this, R.string.no_store, Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val PICTURE = "picture"
+        const val DESCRIPTION = "description"
     }
 }

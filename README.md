@@ -8,9 +8,9 @@ Light has none of Social Hub's features. It asks for no internet access and coll
 
 Open the folder in Android Studio and press Run, or:
 
-    ./gradlew assembleDebug
+    ./gradlew assembleRelease
 
-The APK lands in `app/build/outputs/apk/debug/`. Works on Android 7.0 and newer.
+The APK lands in `app/build/outputs/apk/release/`. Works on Android 7.0 and newer.
 
 ## Change the tour
 

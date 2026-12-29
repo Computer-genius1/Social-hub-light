@@ -8,12 +8,16 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
+import android.util.LruCache
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -24,6 +28,7 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -133,11 +138,13 @@ class DotsView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
 /**
  * Draws one or two screenshots inside simple phone frames. Pictures that are taller than the
- * space run off the bottom and fade out. Tapping one opens it full size.
+ * space run off the bottom and fade out. Tapping one opens it full size. A frame stays dark for
+ * the moment its picture takes to load.
  */
 class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private val density = resources.displayMetrics.density
-    private var pictures: List<Pair<Int, Bitmap>> = emptyList()
+    private var pictures: List<Int> = emptyList()
+    private var bitmaps = arrayOfNulls<Bitmap>(0)
     private val frames = mutableListOf<RectF>()
     private var show = 0.7f
 
@@ -154,7 +161,9 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     private val clip = Path()
     private val inner = RectF()
     private val bezel = 6 * density
-    private var tapX = 0f
+
+    /** Where the finger lifted, or null when the click came from a keyboard or TalkBack. */
+    private var tap: PointF? = null
 
     /** -1..1 while the page slides past; moves the two phones at slightly different speeds. */
     var drift = 0f
@@ -169,9 +178,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         isClickable = true
         isFocusable = true
         setOnClickListener {
-            // The front phone is drawn last, so look for it first. TalkBack has no tap position.
-            val index = frames.indices.firstOrNull { tapX in frames[it].left..frames[it].right }
-            pictures.getOrNull(index ?: 0)?.let { picture -> onPictureTap?.invoke(picture.first) }
+            // The front phone is drawn last, so look for it first. A tap beside the phones opens
+            // nothing; a click with no position opens the front one.
+            val at = tap
+            val index = if (at == null) 0 else frames.indices.firstOrNull { frames[it].contains(at.x, at.y) }
+            index?.let(pictures::getOrNull)?.let { picture -> onPictureTap?.invoke(picture) }
         }
         ViewCompat.replaceAccessibilityAction(
             this, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.enlarge), null,
@@ -180,7 +191,17 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
 
     fun setPictures(front: Int, back: Int?, show: Float) {
         this.show = show
-        pictures = listOfNotNull(front, back).map { it to Pictures.load(context, it) }
+        val wanted = listOfNotNull(front, back)
+        val loaded = arrayOfNulls<Bitmap>(wanted.size)
+        pictures = wanted
+        bitmaps = loaded
+        wanted.forEachIndexed { i, id ->
+            // If this page is reused for another slide first, the picture lands in the old array.
+            Pictures.load(context, id) {
+                loaded[i] = it
+                invalidate()
+            }
+        }
         layoutFrames()
         invalidate()
     }
@@ -191,8 +212,7 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         frames.clear()
         if (width == 0 || height == 0 || pictures.isEmpty()) return
         val w = width.toFloat()
-        val bitmap = pictures[0].second
-        val ratio = bitmap.height.toFloat() / bitmap.width
+        val ratio = Pictures.ratio(context, pictures[0])
         if (pictures.size == 1) {
             val phone = min(min(w * 0.78f, 400 * density), height / (ratio * show))
             frames += frame((w - phone) / 2, 0f, phone, ratio)
@@ -218,8 +238,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        tapX = event.x
-        return super.onTouchEvent(event)
+        tap = if (event.actionMasked == MotionEvent.ACTION_UP) PointF(event.x, event.y) else null
+        val handled = super.onTouchEvent(event)
+        // The click is posted, so forget the position only after it has run.
+        if (tap != null) post { tap = null }
+        return handled
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -230,7 +253,7 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         for (i in frames.indices.reversed()) {
             canvas.save()
             canvas.translate(drift * width * if (i == 0) 0.04f else 0.16f, 0f)
-            drawPhone(canvas, frames[i], pictures[i].second)
+            drawPhone(canvas, frames[i], bitmaps[i])
             canvas.restore()
         }
         if (cut) {
@@ -243,10 +266,11 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         canvas.restoreToCount(layer)
     }
 
-    private fun drawPhone(canvas: Canvas, frame: RectF, picture: Bitmap) {
+    private fun drawPhone(canvas: Canvas, frame: RectF, picture: Bitmap?) {
         val radius = frame.width() * 0.1f
         canvas.drawRoundRect(frame, radius, radius, framePaint)
         canvas.drawRoundRect(frame, radius, radius, edgePaint)
+        if (picture == null) return
         inner.set(frame)
         inner.inset(bezel, bezel)
         clip.reset()
@@ -258,12 +282,36 @@ class PhoneStage(context: Context, attrs: AttributeSet?) : View(context, attrs) 
     }
 }
 
-/** Loads the bundled screenshots, keeping only those a visible slide still uses. */
+/**
+ * Loads the bundled screenshots away from the main thread, so a swipe never waits for one, and
+ * keeps recently used ones. Call it from the main thread.
+ */
 object Pictures {
-    private val cache = HashMap<Int, java.lang.ref.WeakReference<Bitmap>>()
+    private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 4 / 1024).toInt()) {
+        override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount / 1024
+    }
+    private val ratios = HashMap<Int, Float>()
+    private val loader = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
-    fun load(context: Context, id: Int): Bitmap =
-        cache[id]?.get() ?: BitmapFactory.decodeResource(context.resources, id).also {
-            cache[id] = java.lang.ref.WeakReference(it)
+    /** Runs [done] on the main thread: right away if the picture is in memory, otherwise once it loads. */
+    fun load(context: Context, id: Int, done: (Bitmap) -> Unit) {
+        cache.get(id)?.let { return done(it) }
+        val resources = context.applicationContext.resources
+        loader.execute {
+            val bitmap = cache.get(id) ?: try {
+                BitmapFactory.decodeResource(resources, id)?.also { cache.put(id, it) }
+            } catch (_: OutOfMemoryError) {
+                null // The frame stays dark, which beats closing the app.
+            }
+            if (bitmap != null) main.post { done(bitmap) }
         }
+    }
+
+    /** Height divided by width, read from the file's header without loading the picture. */
+    fun ratio(context: Context, id: Int): Float = ratios.getOrPut(id) {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, id, size)
+        if (size.outWidth > 0) size.outHeight.toFloat() / size.outWidth else 2f
+    }
 }

@@ -70,8 +70,10 @@ class SlideAdapter(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        val slide = slides[position] as? Slide.Shot ?: return
         val view = holder.itemView
+        // Pages are reused, so start each one at the top.
+        view.findViewById<View>(R.id.scroll).scrollTo(0, 0)
+        val slide = slides[position] as? Slide.Shot ?: return
         view.findViewById<TextView>(R.id.title).setText(slide.title)
         view.findViewById<TextView>(R.id.body).setText(slide.body)
         view.findViewById<PhoneStage>(R.id.stage).apply {
